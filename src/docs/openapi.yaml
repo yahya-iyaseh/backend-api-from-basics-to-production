@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: Expense Coverage API
+  description: |
+    Backend Training Project - Expense Coverage Request API.
+    
+    This API provides endpoints for managing expense coverage requests,
+    including authentication, authorization, and workflow management.
+  version: 1.0.0
+  contact:
+    name: API Support
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+tags:
+  - name: Health
+    description: Health check endpoints
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Returns the current health status of the API server
+      operationId: getHealth
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                data:
+                  status: healthy
+                  uptime: 123.456
+                  timestamp: '2024-01-01T12:00:00.000Z'
+                meta:
+                  requestId: '550e8400-e29b-41d4-a716-446655440000'
+                  timestamp: '2024-01-01T12:00:00.000Z'
+                error: null
+
+components:
+  schemas:
+    # Standard response envelope
+    SuccessResponse:
+      type: object
+      properties:
+        data:
+          description: Response data (varies by endpoint)
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+        error:
+          type: 'null'
+      required:
+        - data
+        - meta
+        - error
+
+    ErrorResponse:
+      type: object
+      properties:
+        data:
+          type: 'null'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+        error:
+          $ref: '#/components/schemas/ErrorDetails'
+      required:
+        - data
+        - meta
+        - error
+
+    ResponseMeta:
+      type: object
+      properties:
+        requestId:
+          type: string
+          format: uuid
+          description: Unique identifier for this request
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp of the response
+
+    ErrorDetails:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Machine-readable error code
+          example: NOT_FOUND
+        message:
+          type: string
+          description: Human-readable error message
+          example: Resource not found
+        details:
+          type: object
+          description: Additional error details (development only)
+
+    # Health endpoint specific
+    HealthData:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+          example: healthy
+        uptime:
+          type: number
+          description: Server uptime in seconds
+          example: 123.456
+        timestamp:
+          type: string
+          format: date-time
+
+    HealthResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/HealthData'
