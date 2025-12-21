@@ -205,4 +205,62 @@ None - new resource added.
 
 ---
 
+## Phase P3: Authentication - JWT Basics
+
+**Date:** 2024-12-21
+
+### What Changed
+
+Implemented JWT-based authentication:
+
+1. **User Model** (`src/models/user.model.js`)
+   - bcrypt password hashing (pre-save hook)
+   - `comparePassword()` method
+   - Never exposes passwordHash in JSON
+
+2. **Auth Service** (`src/services/auth.service.js`)
+   - `register()` - Creates user with validation
+   - `login()` - Returns JWT if credentials valid
+   - `generateToken()` / `verifyToken()`
+
+3. **Auth Middleware** (`src/middlewares/auth.middleware.js`)
+   - `requireAuth` - Validates Bearer token
+   - `requireRoles()` - Role-based access control
+
+4. **Endpoints**
+   - `POST /api/v1/auth/register` - Register new user
+   - `POST /api/v1/auth/login` - Get JWT token
+   - `GET /api/v1/auth/me` - Get current user (protected)
+
+5. **Configuration**
+   - Added `JWT_SECRET` and `JWT_EXPIRES_IN` to config
+   - Default token expiry: 15 minutes
+
+6. **Tests** (`src/tests/auth.test.js`)
+   - 12 integration tests for auth flows
+
+### How to Run
+
+```bash
+# Register
+curl -X POST http://localhost:3000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test","email":"test@example.com","password":"password123"}'
+
+# Login
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"password123"}'
+
+# Access protected route
+curl http://localhost:3000/api/v1/auth/me \
+  -H "Authorization: Bearer <token>"
+```
+
+### Breaking Changes
+
+None - new feature added.
+
+---
+
 <!-- Future phases will be added below -->
