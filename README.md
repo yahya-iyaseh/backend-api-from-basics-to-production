@@ -56,11 +56,13 @@ src/
 ### Running the Server
 
 **Development mode (with hot reload):**
+
 ```bash
 npm run dev
 ```
 
 **Production mode:**
+
 ```bash
 npm start
 ```
@@ -87,6 +89,7 @@ npm run format
 ## API Documentation
 
 Once the server is running, visit:
+
 - **Swagger UI:** http://localhost:3000/docs
 
 ## API Endpoints
@@ -94,7 +97,7 @@ Once the server is running, visit:
 ### Health Check
 
 | Method | Endpoint  | Description         |
-|--------|-----------|---------------------|
+| ------ | --------- | ------------------- |
 | GET    | `/health` | Server health check |
 
 ### Response Format
@@ -126,6 +129,80 @@ Error responses:
     "message": "Human readable message"
   }
 }
+```
+
+## API Conventions
+
+### Pagination
+
+List endpoints support pagination with `page` and `limit` query parameters:
+
+```bash
+# Get page 2 with 25 items per page
+GET /api/v1/items?page=2&limit=25
+```
+
+- `page`: 1-indexed page number (default: 1)
+- `limit`: Items per page (default: 10, max: 100)
+
+Response includes pagination metadata:
+
+```json
+{
+  "data": [...],
+  "meta": {
+    "requestId": "uuid",
+    "timestamp": "2024-01-01T12:00:00.000Z",
+    "pagination": {
+      "page": 2,
+      "limit": 25,
+      "totalItems": 100,
+      "totalPages": 4,
+      "hasNextPage": true,
+      "hasPrevPage": true
+    }
+  },
+  "error": null
+}
+```
+
+### Sorting
+
+Use the `sort` parameter with field names. Prefix with `-` for descending order:
+
+```bash
+# Sort by createdAt ascending
+GET /api/v1/items?sort=createdAt
+
+# Sort by createdAt descending
+GET /api/v1/items?sort=-createdAt
+
+# Multiple sort fields
+GET /api/v1/items?sort=status,-createdAt
+```
+
+> **Note:** Only allowlisted fields can be sorted. Attempting to sort by unauthorized fields returns a 400 error.
+
+### Filtering
+
+Use `filter[field]=value` format:
+
+```bash
+# Filter by status
+GET /api/v1/items?filter[status]=active
+
+# Multiple filters
+GET /api/v1/items?filter[status]=active&filter[type]=expense
+```
+
+> **Note:** Only allowlisted fields can be filtered. Attempting to filter by unauthorized fields returns a 400 error.
+
+### Combining Parameters
+
+All query parameters can be combined:
+
+```bash
+GET /api/v1/items?page=1&limit=20&sort=-createdAt&filter[status]=active
 ```
 
 ## Architecture

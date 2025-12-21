@@ -3,9 +3,26 @@ info:
   title: Expense Coverage API
   description: |
     Backend Training Project - Expense Coverage Request API.
-    
+
     This API provides endpoints for managing expense coverage requests,
     including authentication, authorization, and workflow management.
+
+    ## Pagination
+    List endpoints support pagination with `page` and `limit` query parameters:
+    - `page`: 1-indexed page number (default: 1)
+    - `limit`: Items per page (default: 10, max: 100)
+
+    ## Sorting
+    Use the `sort` parameter with field names. Prefix with `-` for descending:
+    - `sort=createdAt` - ascending by createdAt
+    - `sort=-createdAt` - descending by createdAt
+    - `sort=status,-createdAt` - multiple fields
+
+    ## Filtering
+    Use `filter[field]=value` format:
+    - `filter[status]=active`
+    - `filter[status]=active&filter[type]=expense`
+
   version: 1.0.0
   contact:
     name: API Support
@@ -44,6 +61,47 @@ paths:
                 error: null
 
 components:
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Query Parameters
+  # ─────────────────────────────────────────────────────────────────────────────
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number (1-indexed)
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+        example: 1
+
+    LimitParam:
+      name: limit
+      in: query
+      description: Items per page (max 100)
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+        example: 10
+
+    SortParam:
+      name: sort
+      in: query
+      description: |
+        Sort fields. Use `-` prefix for descending order.
+        Multiple fields separated by comma.
+      required: false
+      schema:
+        type: string
+        example: '-createdAt,status'
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Response Schemas
+  # ─────────────────────────────────────────────────────────────────────────────
   schemas:
     # Standard response envelope
     SuccessResponse:
@@ -53,6 +111,28 @@ components:
           description: Response data (varies by endpoint)
         meta:
           $ref: '#/components/schemas/ResponseMeta'
+        error:
+          type: 'null'
+      required:
+        - data
+        - meta
+        - error
+
+    # Paginated list response
+    PaginatedResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          description: Array of items
+          items: {}
+        meta:
+          allOf:
+            - $ref: '#/components/schemas/ResponseMeta'
+            - type: object
+              properties:
+                pagination:
+                  $ref: '#/components/schemas/PaginationMeta'
         error:
           type: 'null'
       required:
@@ -86,6 +166,35 @@ components:
           format: date-time
           description: ISO 8601 timestamp of the response
 
+    PaginationMeta:
+      type: object
+      description: Pagination information for list responses
+      properties:
+        page:
+          type: integer
+          description: Current page number
+          example: 1
+        limit:
+          type: integer
+          description: Items per page
+          example: 10
+        totalItems:
+          type: integer
+          description: Total number of items
+          example: 100
+        totalPages:
+          type: integer
+          description: Total number of pages
+          example: 10
+        hasNextPage:
+          type: boolean
+          description: Whether there is a next page
+          example: true
+        hasPrevPage:
+          type: boolean
+          description: Whether there is a previous page
+          example: false
+
     ErrorDetails:
       type: object
       properties:
@@ -100,6 +209,28 @@ components:
         details:
           type: object
           description: Additional error details (development only)
+
+    # Validation error (400)
+    ValidationErrorResponse:
+      type: object
+      properties:
+        data:
+          type: 'null'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: 'Invalid sort field: "password". Allowed fields: createdAt, name'
+            field:
+              type: string
+              description: The field that caused the validation error
+              example: sort
 
     # Health endpoint specific
     HealthData:
@@ -124,3 +255,53 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/HealthData'
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Common Responses
+  # ─────────────────────────────────────────────────────────────────────────────
+  responses:
+    BadRequest:
+      description: Bad Request - Invalid query parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+          example:
+            data: null
+            meta:
+              requestId: '550e8400-e29b-41d4-a716-446655440000'
+              timestamp: '2024-01-01T12:00:00.000Z'
+            error:
+              code: VALIDATION_ERROR
+              message: 'Page must be a positive integer'
+              field: page
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            data: null
+            meta:
+              requestId: '550e8400-e29b-41d4-a716-446655440000'
+              timestamp: '2024-01-01T12:00:00.000Z'
+            error:
+              code: NOT_FOUND
+              message: Resource not found
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            data: null
+            meta:
+              requestId: '550e8400-e29b-41d4-a716-446655440000'
+              timestamp: '2024-01-01T12:00:00.000Z'
+            error:
+              code: INTERNAL_ERROR
+              message: An unexpected error occurred
