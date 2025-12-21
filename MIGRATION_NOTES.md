@@ -142,4 +142,67 @@ None - these are new utilities for future endpoints.
 
 ---
 
+## Phase P2: Data Modeling - ExpenseCoverageRequest Resource + CRUD
+
+**Date:** 2024-12-21
+
+### What Changed
+
+Implemented the ExpenseCoverageRequest resource with full CRUD operations:
+
+1. **Mongoose Model** (`src/models/expenseCoverageRequest.model.js`)
+   - ExpenseCoverageRequest with embedded items, notes, attachments
+   - Status enum: draft, submitted, returned, approved, paid
+   - Indexes on employeeId, status, createdAt
+
+2. **Repository Layer** (`src/repositories/expenseCoverageRequest.repository.js`)
+   - create, findById, findAll, update, updateStatus, addNote, delete
+
+3. **Service Layer** (`src/services/expenseCoverageRequest.service.js`)
+   - Business logic and validation
+   - Amount validation (totalAmountILS must match sum of items)
+   - Date validation (invoiceDate cannot be future)
+   - Status transitions (only draft can be edited/submitted)
+
+4. **Controller & Routes**
+   - `POST /api/v1/expense-coverage-requests` - Create (as draft)
+   - `GET /api/v1/expense-coverage-requests` - List with pagination/filter/sort
+   - `GET /api/v1/expense-coverage-requests/:id` - Get by ID
+   - `PATCH /api/v1/expense-coverage-requests/:id` - Update (draft only)
+   - `POST /api/v1/expense-coverage-requests/:id/submit` - Submit draft
+
+5. **Tests** (`src/tests/expenseCoverageRequest.test.js`)
+   - 16 integration tests using mongodb-memory-server
+   - Test database setup utilities (`src/tests/setup.js`)
+
+### How to Run
+
+```bash
+# Run tests
+pnpm test
+
+# Test endpoints manually
+curl -X POST http://localhost:3000/api/v1/expense-coverage-requests \
+  -H "Content-Type: application/json" \
+  -d '{
+    "employeeId": "507f1f77bcf86cd799439011",
+    "projectId": "507f1f77bcf86cd799439012",
+    "totalAmountILS": 100,
+    "totalAmountILSText": "One hundred shekels",
+    "items": [{
+      "statement": "Office supplies",
+      "invoiceDate": "2024-01-15",
+      "invoiceType": "Receipt",
+      "supplier": "Office Store",
+      "amountILS": 100
+    }]
+  }'
+```
+
+### Breaking Changes
+
+None - new resource added.
+
+---
+
 <!-- Future phases will be added below -->

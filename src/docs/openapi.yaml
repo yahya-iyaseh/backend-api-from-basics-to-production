@@ -34,6 +34,8 @@ servers:
 tags:
   - name: Health
     description: Health check endpoints
+  - name: Expense Coverage Requests
+    description: Expense coverage request management
 
 paths:
   /health:
@@ -60,10 +62,137 @@ paths:
                   timestamp: '2024-01-01T12:00:00.000Z'
                 error: null
 
+  /api/v1/expense-coverage-requests:
+    post:
+      tags:
+        - Expense Coverage Requests
+      summary: Create expense coverage request
+      description: Create a new expense coverage request (status will be 'draft')
+      operationId: createExpenseCoverageRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExpenseCoverageRequestInput'
+      responses:
+        '201':
+          description: Request created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    get:
+      tags:
+        - Expense Coverage Requests
+      summary: List expense coverage requests
+      description: Get paginated list of expense coverage requests
+      operationId: listExpenseCoverageRequests
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/SortParam'
+        - name: filter[status]
+          in: query
+          description: Filter by status
+          schema:
+            type: string
+            enum: [draft, submitted, returned, approved, paid]
+        - name: filter[employeeId]
+          in: query
+          description: Filter by employee ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestListResponse'
+
+  /api/v1/expense-coverage-requests/{id}:
+    get:
+      tags:
+        - Expense Coverage Requests
+      summary: Get expense coverage request
+      description: Get a single expense coverage request by ID
+      operationId: getExpenseCoverageRequest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Request details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags:
+        - Expense Coverage Requests
+      summary: Update expense coverage request
+      description: Update a draft expense coverage request
+      operationId: updateExpenseCoverageRequest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExpenseCoverageRequestInput'
+      responses:
+        '200':
+          description: Request updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/expense-coverage-requests/{id}/submit:
+    post:
+      tags:
+        - Expense Coverage Requests
+      summary: Submit expense coverage request
+      description: Submit a draft request (transitions from draft to submitted)
+      operationId: submitExpenseCoverageRequest
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Request submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
-  # ─────────────────────────────────────────────────────────────────────────────
-  # Query Parameters
-  # ─────────────────────────────────────────────────────────────────────────────
   parameters:
     PageParam:
       name: page
@@ -99,9 +228,6 @@ components:
         type: string
         example: '-createdAt,status'
 
-  # ─────────────────────────────────────────────────────────────────────────────
-  # Response Schemas
-  # ─────────────────────────────────────────────────────────────────────────────
   schemas:
     # Standard response envelope
     SuccessResponse:
@@ -118,7 +244,6 @@ components:
         - meta
         - error
 
-    # Paginated list response
     PaginatedResponse:
       type: object
       properties:
@@ -210,7 +335,6 @@ components:
           type: object
           description: Additional error details (development only)
 
-    # Validation error (400)
     ValidationErrorResponse:
       type: object
       properties:
@@ -226,13 +350,13 @@ components:
               example: VALIDATION_ERROR
             message:
               type: string
-              example: 'Invalid sort field: "password". Allowed fields: createdAt, name'
+              example: 'Invalid sort field'
             field:
               type: string
               description: The field that caused the validation error
               example: sort
 
-    # Health endpoint specific
+    # Health endpoint
     HealthData:
       type: object
       properties:
@@ -256,9 +380,173 @@ components:
             data:
               $ref: '#/components/schemas/HealthData'
 
-  # ─────────────────────────────────────────────────────────────────────────────
-  # Common Responses
-  # ─────────────────────────────────────────────────────────────────────────────
+    # Expense Coverage Request schemas
+    ExpenseItem:
+      type: object
+      required:
+        - statement
+        - invoiceDate
+        - invoiceType
+        - supplier
+        - amountILS
+      properties:
+        statement:
+          type: string
+          description: Description of the expense
+        invoiceNumber:
+          type: string
+          description: Invoice number (optional)
+        invoiceDate:
+          type: string
+          format: date
+          description: Date of invoice (cannot be in future)
+        invoiceType:
+          type: string
+          description: Type of invoice (Receipt, Invoice, etc.)
+        supplier:
+          type: string
+          description: Supplier/vendor name
+        amountILS:
+          type: number
+          minimum: 0
+          description: Amount in ILS
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+
+    Attachment:
+      type: object
+      properties:
+        filename:
+          type: string
+        path:
+          type: string
+        mimeType:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+
+    Note:
+      type: object
+      properties:
+        by:
+          type: string
+          description: User ID who created the note
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateExpenseCoverageRequestInput:
+      type: object
+      required:
+        - employeeId
+        - projectId
+        - totalAmountILS
+        - totalAmountILSText
+        - items
+      properties:
+        employeeId:
+          type: string
+          description: Employee's user ID (MongoDB ObjectId)
+          example: '507f1f77bcf86cd799439011'
+        projectId:
+          type: string
+          description: Project ID (MongoDB ObjectId)
+          example: '507f1f77bcf86cd799439012'
+        totalAmountILS:
+          type: number
+          minimum: 0
+          description: Total amount (must equal sum of items)
+          example: 150
+        totalAmountILSText:
+          type: string
+          description: Total amount in words
+          example: 'One hundred fifty shekels'
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ExpenseItem'
+          example:
+            - statement: 'Office supplies'
+              invoiceNumber: 'INV-001'
+              invoiceDate: '2024-01-15'
+              invoiceType: 'Receipt'
+              supplier: 'Office Depot'
+              amountILS: 100
+            - statement: 'Travel expenses'
+              invoiceNumber: 'INV-002'
+              invoiceDate: '2024-01-16'
+              invoiceType: 'Invoice'
+              supplier: 'Taxi Company'
+              amountILS: 50
+
+    UpdateExpenseCoverageRequestInput:
+      type: object
+      properties:
+        totalAmountILS:
+          type: number
+          minimum: 0
+        totalAmountILSText:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseItem'
+
+    ExpenseCoverageRequest:
+      type: object
+      properties:
+        _id:
+          type: string
+        employeeId:
+          type: string
+        projectId:
+          type: string
+        totalAmountILS:
+          type: number
+        totalAmountILSText:
+          type: string
+        status:
+          type: string
+          enum: [draft, submitted, returned, approved, paid]
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseItem'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ExpenseCoverageRequestResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ExpenseCoverageRequest'
+
+    ExpenseCoverageRequestListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExpenseCoverageRequest'
+
   responses:
     BadRequest:
       description: Bad Request - Invalid query parameters
