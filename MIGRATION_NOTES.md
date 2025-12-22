@@ -263,4 +263,45 @@ None - new feature added.
 
 ---
 
+## Phase P4: Authorization - Role-Based Access Control + Workflow
+
+**Date:** 2024-12-22
+
+### What Changed
+
+Implemented authorization and workflow transitions:
+
+1. **Protected Routes**
+   - All expense coverage endpoints require authentication
+   - `employeeId` auto-set from authenticated user
+
+2. **Ownership Enforcement**
+   - Employees can only access their own requests
+   - Managers see own + submitted requests for approval
+   - Head HR / CEO see all requests
+   - Accountants see approved/paid requests
+
+3. **Workflow Transitions**
+   - `POST /:id/return` - manager/hr/ceo returns submitted → returned
+   - `POST /:id/approve` - manager approves submitted → approved
+   - `POST /:id/pay` - accountant marks approved → paid
+   - Managers cannot approve their own requests
+
+4. **Tests** - 14 new authorization and workflow tests
+
+### Status Flow
+
+```
+draft → submitted → approved → paid
+         ↓
+      returned → (employee edits) → draft
+```
+
+### Breaking Changes
+
+- All expense coverage endpoints now require authentication (Bearer token)
+- `employeeId` is no longer accepted in request body (auto-set from token)
+
+---
+
 <!-- Future phases will be added below -->

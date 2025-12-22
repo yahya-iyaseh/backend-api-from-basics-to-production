@@ -255,6 +255,8 @@ paths:
       summary: Submit expense coverage request
       description: Submit a draft request (transitions from draft to submitted)
       operationId: submitExpenseCoverageRequest
+      security:
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -272,6 +274,97 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/expense-coverage-requests/{id}/return:
+    post:
+      tags:
+        - Expense Coverage Requests
+      summary: Return submitted request
+      description: Return request to employee with a note (manager/hr/ceo)
+      operationId: returnExpenseCoverageRequest
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  example: 'Missing receipts'
+      responses:
+        '200':
+          description: Request returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '403':
+          description: Not authorized
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/expense-coverage-requests/{id}/approve:
+    post:
+      tags:
+        - Expense Coverage Requests
+      summary: Approve submitted request
+      description: Approve request (manager only)
+      operationId: approveExpenseCoverageRequest
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Request approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '403':
+          description: Not authorized
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/expense-coverage-requests/{id}/pay:
+    post:
+      tags:
+        - Expense Coverage Requests
+      summary: Mark request as paid
+      description: Mark approved request as paid (accountant only)
+      operationId: payExpenseCoverageRequest
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Request marked as paid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCoverageRequestResponse'
+        '403':
+          description: Not authorized
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 
 components:
   parameters:
