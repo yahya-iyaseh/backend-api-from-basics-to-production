@@ -74,7 +74,12 @@ describe('Authentication API', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
-      expect(response.body.error.message).toContain('8 characters');
+      // Validation errors now in details array
+      expect(response.body.error.details).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'password' }),
+        ])
+      );
     });
 
     it('should default role to employee', async () => {

@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import * as controller from '../controllers/expenseCoverageRequest.controller.js';
-import { queryParserMiddleware, requireAuth } from '../middlewares/index.js';
+import { queryParserMiddleware, requireAuth, validate } from '../middlewares/index.js';
 import { expenseCoverageRequestService } from '../services/index.js';
+import {
+  createValidation,
+  updateValidation,
+  returnValidation,
+} from '../validators/index.js';
 
 const router = Router();
 
@@ -16,7 +21,7 @@ router.use(requireAuth);
  * @desc    Create a new expense coverage request
  * @access  Private
  */
-router.post('/', controller.create);
+router.post('/', createValidation, validate, controller.create);
 
 /**
  * @route   GET /api/v1/expense-coverage-requests
@@ -45,7 +50,7 @@ router.get('/:id', controller.getById);
  * @desc    Update an expense coverage request (draft only)
  * @access  Private (owner only)
  */
-router.patch('/:id', controller.update);
+router.patch('/:id', updateValidation, validate, controller.update);
 
 /**
  * @route   POST /api/v1/expense-coverage-requests/:id/submit
@@ -59,7 +64,7 @@ router.post('/:id/submit', controller.submit);
  * @desc    Return a submitted request with a note
  * @access  Private (manager, head_hr, ceo)
  */
-router.post('/:id/return', controller.returnRequest);
+router.post('/:id/return', returnValidation, validate, controller.returnRequest);
 
 /**
  * @route   POST /api/v1/expense-coverage-requests/:id/approve

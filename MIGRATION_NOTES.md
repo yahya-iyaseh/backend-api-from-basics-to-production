@@ -304,4 +304,47 @@ draft → submitted → approved → paid
 
 ---
 
+## Phase P5: Input Validation & Sanitization
+
+**Date:** 2024-12-22
+
+### What Changed
+
+Implemented request body validation using express-validator:
+
+1. **Validators** (`src/validators/`)
+   - `auth.validator.js` - register/login validation
+   - `expenseCoverageRequest.validator.js` - create/update/return validation
+
+2. **Validation Middleware** (`src/middlewares/validate.middleware.js`)
+   - Collects validation errors
+   - Returns structured error response with field-level details
+
+3. **Validation Features**
+   - Email format validation + normalization
+   - Password minimum length (8 chars)
+   - MongoDB ObjectId format validation
+   - Array item validation
+   - String trimming and sanitization
+
+### Validation Error Format
+
+```json
+{
+  "data": null,
+  "meta": { "requestId": "...", "timestamp": "..." },
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Validation failed",
+    "details": [{ "field": "email", "message": "Invalid email format" }]
+  }
+}
+```
+
+### Breaking Changes
+
+Validation errors now return `details` array instead of single message.
+
+---
+
 <!-- Future phases will be added below -->
